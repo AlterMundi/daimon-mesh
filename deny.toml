@@ -5,10 +5,10 @@
 all-features = true
 
 [advisories]
-vulnerability = "deny"
-unsound = "deny"
+# cargo-deny >= 0.16 schema: vulnerabilities always error; scopes below.
+unmaintained = "workspace"
+unsound = "all"
 yanked = "deny"
-notice = "warn"
 ignore = []
 
 [licenses]
