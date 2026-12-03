@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_VERSION: "4.5.17"
+  BLENDER_SHA256: "b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d"
+
+jobs:
+  check:
+    name: fmt, clippy, tests, layers, secrets
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format check
+        run: cargo xtask fmt --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests (Blender smoke tests skip here; see blender-smoke)
+        run: cargo test --workspace
+
+      - name: Layer checks
+        run: cargo xtask layers
+
+      - name: Secret scan (xtask)
+        run: cargo xtask secrets
+
+      - name: Secret scan (shell fallback)
+        run: sh scripts/secret-scan.sh
+
+  blender-smoke:
+    name: CPU-only Blender smoke (fixture backend)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 \
+            libgl1 libegl1 libglu1-mesa
+
+      - name: Cache Blender
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-${{ env.BLENDER_VERSION }}-${{ env.BLENDER_SHA256 }}
+
+      - name: Download Blender (checksum-pinned)
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          name="blender-${BLENDER_VERSION}-linux-x64"
+          major="${BLENDER_VERSION%.*}"
+          curl -fsSL -o "/tmp/${name}.tar.xz" \
+            "https://download.blender.org/release/Blender${major}/${name}.tar.xz"
+          echo "${BLENDER_SHA256}  /tmp/${name}.tar.xz" | sha256sum -c -
+          mkdir -p ~/blender
+          tar -xJf "/tmp/${name}.tar.xz" -C ~/blender --strip-components=1
+
+      - name: Blender version
+        run: ~/blender/blender -b --factory-startup --version
+
+      - name: Blender integration tests
+        env:
+          DAIMON_MESH_REQUIRE_BLENDER: "1"
+          DAIMON_MESH_PREVIEW_ENGINE: cycles
+        run: |
+          export DAIMON_MESH_BLENDER="$HOME/blender/blender"
+          cargo test -p mesh-runtime --test blender_smoke -- --nocapture
+
+      - name: CLI end-to-end smoke
+        env:
+          DAIMON_MESH_PREVIEW_ENGINE: cycles
+        run: |
+          export DAIMON_MESH_BLENDER="$HOME/blender/blender"
+          cargo build --release
+          sh scripts/smoke.sh
+
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Run cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2

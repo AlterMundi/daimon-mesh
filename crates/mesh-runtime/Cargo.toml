@@ -1,0 +1,17 @@
+[package]
+name = "mesh-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Effects for daimon-mesh: the shared action table, generation backends and headless Blender execution."
+
+[lints]
+workspace = true
+
+[dependencies]
+mesh-core.workspace = true
+mesh-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true

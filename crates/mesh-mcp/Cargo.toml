@@ -1,0 +1,19 @@
+[package]
+name = "mesh-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "MCP server over stdio for daimon-mesh. Every action in the shared table is a tool."
+
+[lints]
+workspace = true
+
+[dependencies]
+mesh-runtime.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "mesh-mcp"
+path = "src/main.rs"

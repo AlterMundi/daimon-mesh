@@ -1,0 +1,35 @@
+{
+  "anchors": [
+    {
+      "name": "anchor_visor",
+      "bbox": [
+        0.5,
+        0.55,
+        1
+      ],
+      "snap": "surface",
+      "align": "normal",
+      "extras": {
+        "role": "visor"
+      }
+    },
+    {
+      "name": "anchor_crest",
+      "bbox": [
+        0.5,
+        1,
+        0.5
+      ],
+      "snap": "surface",
+      "align": "normal"
+    },
+    {
+      "name": "anchor_neck",
+      "bbox": [
+        0.5,
+        0,
+        0.5
+      ]
+    }
+  ]
+}
