@@ -1,0 +1,19 @@
+[package]
+name = "mesh-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Command-line surface for daimon-mesh. Every action in the shared table is a subcommand."
+
+[lints]
+workspace = true
+
+[dependencies]
+mesh-runtime.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "mesh"
+path = "src/main.rs"
